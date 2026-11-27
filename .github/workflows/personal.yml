@@ -53,6 +53,14 @@ jobs:
           print({k: ('***' if k.startswith('api') else v) for k, v in c.items()})
           PY
 
+      - name: Bypass expired fake provisioning profiles
+        run: |
+          F=build-system/bazel-rules/rules_apple/tools/plisttool/plisttool.py
+          sed -i '' 's/if expire and expire < datetime.datetime.now():/if False and expire and expire < datetime.datetime.now():/' "$F"
+          grep -n "expire < datetime" "$F"
+          grep -q "if False and expire" "$F"
+          for c in build-system/fake-codesigning/certs/*; do echo "$c"; done
+
       - name: Build
         run: |
           set -x
