@@ -1,0 +1,81 @@
+name: Personal build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 360
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /Users/runner/Library/Android/sdk || true
+          sudo rm -rf /Users/runner/.dotnet || true
+          df -h /
+
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          NEED=$(python3 -c "import json;print(json.load(open('versions.json'))['xcode'])")
+          echo "Required Xcode: $NEED"
+          if [ -d "/Applications/Xcode_${NEED}.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_${NEED}.app/Contents/Developer"
+            echo "OVERRIDE_XCODE=" >> $GITHUB_ENV
+          else
+            LATEST=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n1)
+            echo "Exact Xcode not found, using $LATEST with override"
+            sudo xcode-select -s "$LATEST/Contents/Developer"
+            echo "OVERRIDE_XCODE=--overrideXcodeVersion" >> $GITHUB_ENV
+          fi
+          xcodebuild -version
+
+      - name: Create configuration
+        env:
+          API_ID: ${{ secrets.TG_API_ID }}
+          API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          if [ -z "$API_ID" ] || [ -z "$API_HASH" ]; then
+            echo "Secrets TG_API_ID / TG_API_HASH are not set"; exit 1
+          fi
+          python3 - <<'PY'
+          import json, os
+          c = json.load(open('build-system/appstore-configuration.json'))
+          c['api_id'] = os.environ['API_ID']
+          c['api_hash'] = os.environ['API_HASH']
+          json.dump(c, open('build-config.json', 'w'), indent=2)
+          print({k: ('***' if k.startswith('api') else v) for k, v in c.items()})
+          PY
+
+      - name: Build
+        run: |
+          set -x
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          python3 -u build-system/Make/Make.py $OVERRIDE_XCODE \
+            build \
+            --configurationPath=build-config.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=release_arm64 \
+            --buildNumber=${{ github.run_number }}
+
+      - name: Collect IPA and strip extensions
+        run: |
+          IPA=$(ls bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa | head -n1)
+          echo "IPA: $IPA"
+          mkdir -p work && cd work
+          unzip -q "../$IPA"
+          rm -rf Payload/*.app/PlugIns Payload/*.app/Watch Payload/*.app/Extensions
+          zip -qr ../Telegram-sideload.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-sideload
+          path: Telegram-sideload.ipa
+          retention-days: 14
