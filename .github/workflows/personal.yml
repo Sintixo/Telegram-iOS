@@ -49,6 +49,8 @@ jobs:
           c = json.load(open('build-system/appstore-configuration.json'))
           c['api_id'] = os.environ['API_ID']
           c['api_hash'] = os.environ['API_HASH']
+          c['enable_icloud'] = False
+          c['enable_siri'] = False
           json.dump(c, open('build-config.json', 'w'), indent=2)
           print({k: ('***' if k.startswith('api') else v) for k, v in c.items()})
           PY
