@@ -99,6 +99,7 @@ func infoItems(
     
     if case let .user(user) = data.peer {
         let ItemCallList = 1000
+        let ItemGhostPeerId = 3999
         let ItemPersonalChannelHeader = 2000
         let ItemPersonalChannel = 2001
         let ItemPhoneNumber = 3000
@@ -225,6 +226,15 @@ func infoItems(
                     }
                 )
             )
+        }
+        
+        if GhostMode.showPeerId {
+            let ghostPeerIdText = "\(user.id.id._internalGetInt64Value())"
+            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: ItemGhostPeerId, label: "ID", text: ghostPeerIdText, action: { _, _ in
+                UIPasteboard.general.string = ghostPeerIdText
+            }, requestLayout: { animated in
+                interaction.requestLayout(animated)
+            }))
         }
         
         if let cachedData = data.cachedData as? CachedUserData {
