@@ -74,16 +74,26 @@ jobs:
 
       - name: Collect IPA and strip extensions
         run: |
-          IPA=$(ls bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa | head -n1)
+          IPA="$PWD/bazel-bin/Telegram/Telegram.ipa"
+          if [ ! -f "$IPA" ]; then
+            IPA=$(find -L "$PWD/bazel-out" -name Telegram.ipa -path '*/bin/Telegram/*' 2>/dev/null | head -n1)
+          fi
           echo "IPA: $IPA"
+          [ -f "$IPA" ] || { echo "Telegram.ipa not found"; exit 1; }
+          cp "$IPA" Telegram-original.ipa
           mkdir -p work && cd work
-          unzip -q "../$IPA"
+          unzip -q "$IPA"
+          ls Payload/*.app/PlugIns || true
           rm -rf Payload/*.app/PlugIns Payload/*.app/Watch Payload/*.app/Extensions
           zip -qr ../Telegram-sideload.ipa Payload
 
       - name: Upload IPA
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Telegram-sideload
-          path: Telegram-sideload.ipa
+          path: |
+            Telegram-sideload.ipa
+            Telegram-original.ipa
+          if-no-files-found: warn
           retention-days: 14
