@@ -87,6 +87,26 @@ jobs:
           unzip -q "$IPA"
           ls Payload/*.app/PlugIns || true
           rm -rf Payload/*.app/PlugIns Payload/*.app/Watch Payload/*.app/Extensions
+          python3 - <<'PY'
+          import plistlib, glob
+          new_id = 'com.sintix.ghostgram'
+          pl = glob.glob('Payload/*.app/Info.plist')[0]
+          raw = open(pl, 'rb').read()
+          fmt = plistlib.FMT_BINARY if raw.startswith(b'bplist') else plistlib.FMT_XML
+          p = plistlib.loads(raw)
+          old_id = p['CFBundleIdentifier']
+          def walk(o):
+              if isinstance(o, dict):
+                  return {k: walk(v) for k, v in o.items()}
+              if isinstance(o, list):
+                  return [walk(v) for v in o]
+              if isinstance(o, str) and old_id in o:
+                  return o.replace(old_id, new_id)
+              return o
+          p = walk(p)
+          open(pl, 'wb').write(plistlib.dumps(p, fmt=fmt))
+          print('bundle id', old_id, '->', p['CFBundleIdentifier'])
+          PY
           zip -qr ../Telegram-sideload.ipa Payload
 
       - name: Upload IPA
