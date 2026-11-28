@@ -211,6 +211,10 @@ func confirmStoredMessages(accountPeerId: PeerId, postbox: Postbox, source: Fetc
 /// Returns the ids it deleted: the private-chat and basic-group ones, then the channel ones, each in the order given.
 @discardableResult
 func deleteStoredMessagesAsReceivedDeletion(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId]) -> [MessageId] {
+    if GhostMode.keepDeletedMessages {
+        ghostMarkMessagesDeleted(transaction: transaction, ids: ids)
+        return []
+    }
     var regularIds: [MessageId] = []
     var channelIds: [MessageId] = []
     for id in ids {
