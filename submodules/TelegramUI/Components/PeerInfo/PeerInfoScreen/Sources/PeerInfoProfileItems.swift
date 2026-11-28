@@ -616,6 +616,15 @@ func infoItems(
     } else if case let .channel(channel) = data.peer {
         let ItemUsername = 1
         let ItemUsernameInfo = 2
+        let ItemGhostChannelId: Int = 3999
+        if GhostMode.showPeerId {
+            let ghostChannelIdText = "-100\(channel.id.id._internalGetInt64Value())"
+            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: ItemGhostChannelId, label: "ID", text: ghostChannelIdText, action: { _, _ in
+                UIPasteboard.general.string = ghostChannelIdText
+            }, requestLayout: { animated in
+                interaction.requestLayout(animated)
+            }))
+        }
         let ItemAbout = 3
         let ItemLocationHeader = 4
         let ItemLocation = 5

@@ -279,6 +279,8 @@ extension PeerInfoScreenNode {
             self.headerNode.invokeDisplayPremiumIntro()
         case .profileColor:
             self.interaction.editingOpenNameColorSetup()
+        case .ghostgram:
+            push(ghostgramSettingsController(context: self.context))
         case .powerSaving:
             push(energySavingSettingsScreen(context: self.context))
         case .businessSetup:
