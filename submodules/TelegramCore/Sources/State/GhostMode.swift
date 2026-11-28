@@ -28,6 +28,24 @@ public enum GhostMode {
         set { UserDefaults.standard.set(newValue, forKey: "ghost_keepDeletedMessages") }
     }
 
+    /// Do not mark stories as viewed (stories.readStories / stories.incrementStoryViews).
+    public static var hideStoryViews: Bool {
+        get { return flag("ghost_hideStoryViews") }
+        set { UserDefaults.standard.set(newValue, forKey: "ghost_hideStoryViews") }
+    }
+
+    /// Do not mark voice / video messages as listened (messages.readMessageContents).
+    public static var hideVoiceListened: Bool {
+        get { return flag("ghost_hideVoiceListened") }
+        set { UserDefaults.standard.set(newValue, forKey: "ghost_hideVoiceListened") }
+    }
+
+    /// Show numeric user ID in profiles.
+    public static var showPeerId: Bool {
+        get { return flag("ghost_showPeerId") }
+        set { UserDefaults.standard.set(newValue, forKey: "ghost_showPeerId") }
+    }
+
     /// Do not send typing / recording / uploading activity.
     public static var hideTyping: Bool {
         get { return flag("ghost_hideTyping") }
